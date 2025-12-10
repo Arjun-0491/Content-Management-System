@@ -3,54 +3,57 @@ const users=require('../model/user')
 const bcrypt=require('bcrypt')
 const jwt=require('jsonwebtoken')
 
+
 exports.register= async(req,res)=>{
 
-    try {
-        const {name,email,password,role,createdAt}=req.body
+   try {
+      
+  const { name,email,password,role}=req.body
+const exists= await users.findOne({email:email})
 
-        const check=await users.findOne({password:password})
-if(!check){
-const hashedpassword= await bcrypte.hash(password,10)
-const newuser=await users.create({
-    name,  
-    email,
-    password:hashedpassword,
-    role,
-    createdAt
-    
-})
-return res.status(200).json({message:"creation successful",newuser})
-}else{
-  return res.status(405).json({message:"creation unccessful!!!!!!"})  
+if (exists) {
+   res.status(400).json({message:"Email already exists"})
 }
 
-    } catch (error) {
-          return res.status(500).json({messsage:"server error"})  
-    }
+const hashedpassword= await bcrypt.hash(password,10)
+
+const newuser= new users({
+   name,
+   email,
+   password:hashedpassword,
+   role,
+
+})
+await newuser.save()
+res.status(201).json({message:"registration succesful",newuser})
+
+
+   } catch (error) {
+   res.status(500).json({message:error.message})
+   }
 
 
 }
 
 exports.login=async (req,res) => {
-    
-    try {
-        const dbcheck =await users.findOne({email:req.body.email})
-        const passwordcheck= await bcrypte.compare(req.body.password,dbcheck.password )
-
-        if(!passwordcheck){
-  return res.status(401).json({message: "Invalid Password!"})
-}
-if(passwordcheck){
-  const token=jwt.sign({id:dbcheck.id},process.env.API_SECRET,{
-    expiresIn: "2 days"
-  })
-  return res.status(200).json({message:"Login successfull",token})
-
+   
+   try {
+       const {email,password}=req.body
+       const emailavle= await users.findOne({email:email})
+if (!emailavle) {
+   res.status(404).json({message:"invalid email"}) 
 }
 
-
-    } catch (error) {
-         return res.status(500).json({ message: "Something went wrong" });
-    }
-}
+      const passwordavle= await bcrypt.compare(password,emailavle.password)
+     if (!passwordavle) {
+      res.status(404).json({message:"invalid password"})
+     }
+    const token=jwt.sign(
+      {id:emailavle.id,role:emailavle.role},process.env.JWT_SECRET,{expiresIn:"5 days"}
+    )
+res.status(200).json({message:"login successful",token})
+   } catch (error) {
+      res.status(500).json({message:error.message})
+   }
+}  
 

@@ -21,12 +21,14 @@ require:true,
 role:{
 type:String,
 require:true,
-enum:[ 'Admin', 'Editor', 'Guest']
+enum:[ 'Admin','Editor', 'Guest'],
+ default: "Guest"
 },
   createdAt: {
     type: Date,
     default: Date.now
-  }
+  },
+  
 })
 
 
